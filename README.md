@@ -1,6 +1,6 @@
 # LFM for DeepSeek Harness
 
-Requires DeepSeek Harness 0.2.2-rc.4 and Node.js 24.9 or newer. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-lfm` and enable it.
+Supports DeepSeek Harness 0.2.2-rc.4 and 0.2.2-rc.5 and Node.js 24.9 or newer. In **Plugins → Add plugin**, paste `https://github.com/averyjohnkucan-arch/dsh-lfm` and enable it.
 
 ## Move or back up a saved profile
 
@@ -57,7 +57,7 @@ Only plugin-owned engines are stopped. An active model in another GPU process mu
 
 ## Development
 
-Node 24.9+; peer dependencies match DSH 0.2.2-rc.4. Run `npm install`, `npm test`, and `npm run check`. The plugin has no Python or compilation requirement. Tests use synthetic GGUF headers and an isolated DOM; native integration validation is recorded separately.
+Node 24.9+; peer dependencies support Harness RC4 and RC5. Run `npm install`, `npm test`, and `npm run check`. The plugin has no Python or compilation requirement. Tests use synthetic GGUF headers and an isolated DOM; native integration validation is recorded separately.
 
 Sources: [text model](https://huggingface.co/LiquidAI/LFM3-1.7B), [vision model](https://huggingface.co/LiquidAI/LFM3-VL-2B), [runtime release](https://github.com/ggml-org/llama.cpp/releases/tag/b12088). The bounded GGUF reader and process/job helpers were adapted from the MIT-licensed [dsh-dory](https://github.com/averyjohnkucan-arch/dsh-dory) plugin. Neither Strata nor NInfer is a dependency.
 
