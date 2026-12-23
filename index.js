@@ -43,18 +43,19 @@ export async function apply(ctx, config) {
       };
     }),
   );
-  ctx.on("webserver/index-inject", (table) =>
+  ctx.on("webserver/index-inject", (table, peer) => {
+    if (peer && peer.principal?.kind !== "owner") return;
     table.push({
       kind: "global",
       name: "__DSH_LFM__",
       value: { path: "/plugins/dsh-lfm/action", token },
-    }),
-  );
+    });
+  });
   ctx.effect(() =>
     ctx.webServer.register({
       kind: "exact",
       path: "/plugins/dsh-lfm/action",
-      handler: async (req, res) => {
+      handler: async (req, res, peer) => {
         res.setHeader("Cache-Control", "no-store");
         res.setHeader("Content-Type", "application/json");
         const key = Buffer.from(
@@ -65,6 +66,8 @@ export async function apply(ctx, config) {
           res.writeHead(status);
           res.end(JSON.stringify({ error }));
         };
+        if (peer && peer.principal?.kind !== "owner")
+          return fail(403, "Owner capability required.");
         if (key.length !== expected.length || !timingSafeEqual(key, expected))
           return fail(401, "Owner capability required.");
         if (
