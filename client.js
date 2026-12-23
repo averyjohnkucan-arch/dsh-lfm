@@ -272,13 +272,13 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-lfm",
-  version: "0.1.6",
+  version: "0.2.0",
   description: "Local LFM3-1.7B and LFM3-VL-2B models for DeepSeek Harness.",
   type: "module",
   license: "MIT",
   engines: {
     node: ">=24.9.0",
-    dsh: "0.2.2-rc.4 || 0.2.2-rc.5"
+    dsh: "0.2.2-rc.4 || 0.2.2-rc.5 || >=0.3.0-rc.1 <0.4.0-0"
   },
   exports: {
     ".": "./index.js",
@@ -300,11 +300,11 @@ var package_default = {
     build: "node build.mjs"
   },
   peerDependencies: {
-    "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-llm": "0.2.2-rc.4 || 0.2.2-rc.5",
-    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4 || 0.2.2-rc.5",
-    "@deepseek-ai/schemastery": "~3.19.0",
-    "@earendil-works/pi-ai": "1.3.0 || 1.7.0"
+    "@deepseek-ai/cordis": ">=4.1.0 <5.0.0",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.4 || 0.2.2-rc.5 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.2-rc.4 || 0.2.2-rc.5 || >=0.3.0-rc.1 <0.4.0-0",
+    "@deepseek-ai/schemastery": ">=3.19.0 <4.0.0",
+    "@earendil-works/pi-ai": "^1.3.0"
   },
   dsh: {
     bundle: {
