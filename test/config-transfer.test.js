@@ -113,3 +113,46 @@ test("concurrent model imports keep both profiles and allocate distinct ports", 
   );
   await restored.dispose();
 });
+
+test("portable config exports, relocates, and validates an optional DFlash 2 drafter", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "lfm-draft-transfer-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const weights = join(dir, "weights");
+  await mkdir(weights);
+  const model = join(weights, "LFM3-1.7B-NVFP4.gguf");
+  const drafter = join(weights, "LFM3-1.7B-DFlash2-Q8_0.gguf");
+  await gguf(model);
+  await gguf(drafter, { drafter: true });
+  const runtime = new Runtime({ dataDir: join(dir, "profiles") });
+  await runtime.init();
+  t.after(() => runtime.dispose());
+  const p = await runtime.addModel(model);
+  assert.equal(p.drafterPath, drafter);
+  await runtime.save({ ...p, draftMax: 12 });
+  async function job(action, payload) {
+    const { id } = await runtime.action(action, payload);
+    await runtime.jobs.tail;
+    return runtime.jobs.list().find((j) => j.id === id);
+  }
+  const exported = await job("export-config", { id: p.id });
+  assert.equal(exported.status, "complete", exported.error);
+  const config = exported.result;
+  assert.deepEqual(
+    config.files.map((f) => f.role),
+    ["model", "drafter"],
+  );
+  assert.equal(config.settings.draftMax, 12);
+  await rename(drafter, join(weights, "renamed-draft.bin"));
+  const imported = await job("import-config", { config, root: weights });
+  assert.equal(imported.status, "complete", imported.error);
+  const q = imported.result;
+  assert.equal(q.draftMax, 12);
+  assert.ok(q.drafterPath.endsWith("LFM3-1.7B-DFlash2-Q8_0.gguf"));
+  // Reject manifest with duplicate drafter roles.
+  const dup = structuredClone(config);
+  dup.files.push({ ...dup.files[1], id: "2", name: "extra-draft.gguf" });
+  assert.equal(
+    (await job("import-config", { config: dup, root: weights })).status,
+    "failed",
+  );
+});

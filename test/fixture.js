@@ -17,6 +17,10 @@ export async function gguf(
   {
     vision = false,
     projector = false,
+    drafter = false,
+    dspark = false,
+    foreign = false,
+    blockSize = 16,
     architecture,
     index = 0,
     count = 1,
@@ -24,16 +28,49 @@ export async function gguf(
     fileType = 32,
   } = {},
 ) {
-  const values = [
-    ["general.architecture", architecture || (projector ? "clip" : "lfm3")],
-    ["general.basename", vision || projector ? "LFM3-VL" : "LFM3"],
-    ["general.name", vision || projector ? "LFM3 VL 2B" : "LFM3 1.7B"],
-    ["general.size_label", vision || projector ? "2B" : "1.7B"],
-    ["general.file_type", fileType],
-    ["lfm3.context_length", context || (vision ? 128000 : 262144)],
-    ["split.no", index],
-    ["split.count", count],
-  ];
+  let values;
+  if (drafter || dspark) {
+    const basename = foreign ? "Qwen4" : vision ? "LFM3-VL" : "LFM3";
+    const name = foreign
+      ? "Qwen4 35B DFlash2"
+      : vision
+        ? `LFM3 VL 2B ${dspark ? "DSpark" : "DFlash2 5L B16 Draft15"}`
+        : `LFM3 1.7B ${dspark ? "DSpark" : "DFlash2 5L B16 Draft15"}`;
+    const baseName = foreign ? "Qwen4 35B" : vision ? "LFM3 VL 2B" : "LFM3 1.7B";
+    values = [
+      ["general.architecture", architecture || "dflash"],
+      ["general.basename", basename],
+      ["general.name", name],
+      ["general.size_label", dspark ? "328M" : "339M"],
+      ["general.base_model.0.name", baseName],
+      ["general.file_type", fileType],
+      ["dflash.block_size", blockSize],
+      ...(dspark
+        ? [
+            ["dflash.sample_from_anchor", 1],
+            ["dflash.has_confidence_head", 1],
+          ]
+        : [
+            ["dflash.conv_kernel_size", 2],
+            ["dflash.conv_group_size", 16],
+            ["dflash.selector_rank", 256],
+            ["dflash.selector_top_k", 16],
+          ]),
+      ["split.no", index],
+      ["split.count", count],
+    ];
+  } else {
+    values = [
+      ["general.architecture", architecture || (projector ? "clip" : "lfm3")],
+      ["general.basename", vision || projector ? "LFM3-VL" : "LFM3"],
+      ["general.name", vision || projector ? "LFM3 VL 2B" : "LFM3 1.7B"],
+      ["general.size_label", vision || projector ? "2B" : "1.7B"],
+      ["general.file_type", fileType],
+      ["lfm3.context_length", context || (vision ? 128000 : 262144)],
+      ["split.no", index],
+      ["split.count", count],
+    ];
+  }
   await writeFile(
     path,
     Buffer.concat([

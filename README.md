@@ -26,6 +26,16 @@ https://github.com/averyjohnkucan-arch/dsh-lfm
 
 For VL, place its matching `mmproj` GGUF beside the model or in an immediate subfolder. A single matching projector is selected automatically. If none is found, or several are found, Settings asks you to choose one. A projector can also have an arbitrary filename when selected manually.
 
+## DFlash 2 speculative decoding (optional)
+
+Both **LFM3-1.7B** and **LFM3-VL-2B** support LiquidAI's official GGUF DFlash 2 drafters (`LiquidAI/LFM3-1.7B-DFlash2-GGUF` and `LiquidAI/LFM3-VL-2B-DFlash2-GGUF`) on the pinned `llama.cpp b13642` runtime (`--spec-type draft-dflash2 --spec-draft-model ... --spec-draft-n-max N`).
+
+1. Open **Settings → Models → LFM → Settings** on a saved profile.
+2. Under **DFlash 2 drafter**, choose **Select drafter** and pick a matching DFlash 2 GGUF (for example `LFM3-1.7B-DFlash2-Q8_0.gguf`).
+3. Optionally adjust **Max draft tokens** (default **7**, range **1–15**, validated against the drafter's `dflash.block_size - 1`). Click **Save** or **Save and benchmark**.
+
+The plugin inspects the drafter's GGUF metadata (`general.architecture=dflash`, `dflash.conv_kernel_size`, `dflash.conv_group_size`, `dflash.selector_rank`, `dflash.selector_top_k`) to verify it is a genuine DFlash 2 drafter matching the target model family; DSpark drafters, foreign GGUFs, and mismatched target families are rejected. Profile export and import include the optional drafter file identity and `draftMax`.
+
 Each quantization can have its own profile and editable name. The text model advertises text input; VL advertises text and image input through DSH's attachment service.
 
 ## Name a reasoning mode
@@ -43,6 +53,7 @@ Switching modes or saving only request settings keeps a loaded model in memory. 
 - **Context:** defaults to the GGUF's native value, with smaller choices in 32,768-token increments. The official text GGUF specifies 262,144; the official VL GGUF specifies 128,000.
 - **K/V cache precision:** the pinned engine's FP16, BF16, FP32, Q8, Q5, Q4 and IQ4 formats. These change the attention cache, not the weight file's quantization. The native engine validates format combinations on the selected backend.
 - **Thinking / Direct:** defaults to Thinking; each chat request can select either. Liquid notes that asking the model to disable thinking is not always reliable.
+- **DFlash 2 drafter:** optional matching DFlash 2 GGUF and **Max draft tokens** (`1–15`, default `7`).
 - **Advanced:** native memory fitting or manual GPU layers, GPU index, threads, batch/microbatch size, output limit, sampling, port, and a custom compatible server executable. Liquid's general sampling defaults are supplied.
 
 **Save and benchmark** runs native memory fitting if enabled, then measures prefill and decode throughput using native timing records. Rates appear during generation when the engine reports them, and the final measurement is saved with its settings. Changing performance settings invalidates that measurement. A short benchmark does not qualify full-context speed or answer quality. llama.cpp has no Strata Thorough tuner; this plugin does not invent one.

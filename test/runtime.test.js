@@ -139,3 +139,52 @@ test("reasoning modes migrate, persist, and reuse a resident engine until launch
   assert.equal(unloads, 1);
   assert.notEqual(runtime.driver(changed).fingerprint, fingerprint);
 });
+
+test("DFlash 2 drafter flags, legacy migration, block-size guard, and unload on change", async (t) => {
+  const { runtime, dir, path } = await setup(t);
+  const p = await runtime.addModel(path);
+  // Legacy profile without drafterPath/draftMax migrates cleanly.
+  const { drafterPath: _d, draftMax: _m, ...legacy } = p;
+  const migrated = validateProfile(legacy);
+  assert.equal(migrated.drafterPath, "");
+  assert.equal(migrated.draftMax, 7);
+  assert.ok(!launchArgs(migrated).includes("--spec-type"));
+  // Attach matching DFlash 2 drafter.
+  const drafter = join(dir, "LFM3-1.7B-DFlash2-Q8_0.gguf");
+  await gguf(drafter, { drafter: true, blockSize: 16 });
+  let unloads = 0;
+  runtime.unload = async () => {
+    unloads++;
+  };
+  const fp0 = runtime.driver(p).fingerprint;
+  p.benchmark = { decode: 200 };
+  await runtime.persist();
+  const withDrafter = await runtime.save({ ...p, drafterPath: drafter, draftMax: 15 });
+  assert.equal(unloads, 1);
+  assert.equal(withDrafter.benchmark, undefined);
+  assert.notEqual(runtime.driver(withDrafter).fingerprint, fp0);
+  const fitArgs = launchArgs(withDrafter);
+  assert.equal(fitArgs[fitArgs.indexOf("--spec-type") + 1], "draft-dflash2");
+  assert.equal(fitArgs[fitArgs.indexOf("--spec-draft-model") + 1], drafter);
+  assert.equal(fitArgs[fitArgs.indexOf("--spec-draft-n-max") + 1], "15");
+  assert.ok(!fitArgs.includes("--spec-draft-ngl"));
+  const manualArgs = launchArgs({ ...withDrafter, autoFit: false, gpuLayers: 999 });
+  assert.equal(manualArgs[manualArgs.indexOf("--spec-draft-ngl") + 1], "999");
+  // Reject draftMax > blockSize - 1, DSpark drafter, and VL drafter on text model.
+  await assert.rejects(
+    runtime.save({ ...withDrafter, draftMax: 16 }),
+    /block size \(15\)/,
+  );
+  const vlDrafter = join(dir, "LFM3-VL-2B-DFlash2.gguf");
+  await gguf(vlDrafter, { drafter: true, vision: true });
+  await assert.rejects(
+    runtime.save({ ...withDrafter, drafterPath: vlDrafter }),
+    /matching LFM3-1\.7B/,
+  );
+  // Persists across restart.
+  const restarted = new Runtime({ dataDir: dir });
+  await restarted.init();
+  assert.equal(restarted.find(p.id).drafterPath, drafter);
+  assert.equal(restarted.find(p.id).draftMax, 15);
+  await restarted.dispose();
+});

@@ -174,4 +174,61 @@ test("real settings UI selects files, saves names/KV/context, and prompts for mi
   assert.equal(loaded[1].projectorPath, join(folder, "mmproj.gguf"));
   assert.equal(runtime.profiles.length, 2);
   assert.match(document.body.textContent, /Vision/);
+  // Select and save an optional DFlash 2 drafter on the text profile, then remove it.
+  await gguf(join(folder, "LFM3-1.7B-DFlash2-Q8_0.gguf"), { drafter: true });
+  const settingsButtons = [...document.querySelectorAll("button")].filter(
+    (b) => b.textContent === "Settings",
+  );
+  await React.act(async () => {
+    settingsButtons[0].dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    await settle();
+  });
+  await click("Select drafter");
+  await click("LFM3-1.7B-DFlash2-Q8_0.gguf");
+  const maxDraft = document.querySelector('input[aria-label="Max draft tokens"]');
+  assert.ok(maxDraft);
+  await React.act(async () => {
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      "value",
+    ).set;
+    setter.call(maxDraft, "11");
+    maxDraft.dispatchEvent(new window.Event("input", { bubbles: true }));
+    maxDraft.dispatchEvent(new window.Event("change", { bubbles: true }));
+    await tick();
+  });
+  await React.act(async () => {
+    document
+      .querySelector('form[aria-label="LFM model settings"]')
+      .dispatchEvent(
+        new window.Event("submit", { bubbles: true, cancelable: true }),
+      );
+    await settle();
+  });
+  const textProfile = runtime.profiles.find((p) => !p.vision);
+  assert.equal(
+    textProfile.drafterPath,
+    join(folder, "LFM3-1.7B-DFlash2-Q8_0.gguf"),
+  );
+  assert.equal(textProfile.draftMax, 11);
+  assert.match(document.body.textContent, /DFlash 2/);
+  const textCard = [...document.querySelectorAll(".lfm-model")].find(
+    (el) => !el.textContent.includes("Vision"),
+  );
+  await React.act(async () => {
+    [...textCard.querySelectorAll("button")]
+      .find((b) => b.textContent === "Settings")
+      .dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+    await settle();
+  });
+  await click("Remove drafter");
+  await React.act(async () => {
+    document
+      .querySelector('form[aria-label="LFM model settings"]')
+      .dispatchEvent(
+        new window.Event("submit", { bubbles: true, cancelable: true }),
+      );
+    await settle();
+  });
+  assert.equal(runtime.profiles.find((p) => !p.vision).drafterPath, "");
 });

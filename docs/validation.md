@@ -1,5 +1,17 @@
 # Validation
 
+## DFlash 2 speculative decoding on llama.cpp b13642
+
+On an RTX PRO 5000 Blackwell Laptop GPU (24 GiB, SM120) with the official CUDA 12.8 build of `llama.cpp b13642` and `LiquidAI/LFM3-1.7B-DFlash2-GGUF` (`LFM3-1.7B-DFlash2-Q8_0.gguf`, `dflash.block_size=16`), the standard LFM benchmark (792 uncached prompt tokens, 256 generated tokens, Thinking enabled, temperature 0, 262,144-token context, FP16 KV, batch 512, microbatch 128, `--fit on`) measured:
+
+| Weights | Drafter (`draftMax`) | Prefill tok/s | Decode tok/s | Draft accepted / total |
+| --- | --- | ---: | ---: | ---: |
+| NVFP4 | DFlash 2 Q8_0 (`n=7`, default) | 6,041 | 389.8 | 182 / 494 (36.8%) |
+| BF16 | DFlash 2 Q8_0 (`n=7`, default) | 3,757 | 300.0 | 180 / 506 (35.6%) |
+| BF16 | DFlash 2 Q8_0 (`n=15`) | 3,857 | 285.7 | 189 / 946 (20.0%) |
+
+Live DSH `LfmAdapter.stream()` with Thinking enabled and DFlash 2 (`n=7`) on NVFP4 also completed cleanly. All 19 automated tests pass (`npm test` + `npm run check`), covering DFlash 2 metadata validation, DSpark/foreign/family-mismatch rejection, `launchArgs` flag emission (`--spec-type draft-dflash2`, `--spec-draft-model`, `--spec-draft-n-max`, `--spec-draft-ngl`), block-size guard, legacy profile migration, portable config export/import with optional drafter, and settings UI selection/clear.
+
 ## LFM3-1.7B NVFP4 on Harness RC4
 
 On an RTX PRO 5000 Blackwell Laptop GPU, the official CUDA 12.8 build of llama.cpp b12088 answered a geography question and an arithmetic question correctly with both NVFP4 and BF16 weights. The previous b11960 build returned repeated punctuation for the NVFP4 geography prompt. [LiquidAI’s model card](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF#nvfp4-gguf) specifies b12088 or newer for this file.

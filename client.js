@@ -272,7 +272,7 @@ var engine_panel_default = '.dsh-engine-panel[class] {\n  box-sizing: border-box
 // package.json
 var package_default = {
   name: "dsh-lfm",
-  version: "0.2.0",
+  version: "0.3.0",
   description: "Local LFM3-1.7B and LFM3-VL-2B models for DeepSeek Harness.",
   type: "module",
   license: "MIT",
@@ -573,16 +573,19 @@ function Card() {
   let contents;
   if (picker)
     contents = h(FilePicker, {
-      title: picker === "model" ? "Choose LFM model" : "Choose vision projector",
-      start: picker === "projector" ? draft.modelPath.replace(/[^/\\]+$/, "") : "",
+      title: picker === "model" ? "Choose LFM model" : picker === "projector" ? "Choose vision projector" : "Choose DFlash 2 drafter",
+      start: picker === "projector" || picker === "drafter" ? draft.modelPath.replace(/[^/\\]+$/, "") : "",
       run,
       onCancel: () => setPicker(null),
       onChoose: async (path) => {
         if (picker === "model") {
           const job = await action("importModel", { path });
           if (job) setPicker(null);
-        } else {
+        } else if (picker === "projector") {
           update("projectorPath", path);
+          setPicker(null);
+        } else {
+          update("drafterPath", path);
           setPicker(null);
         }
       }
@@ -673,6 +676,26 @@ function Card() {
           draft.projectorPath ? "Change projector" : "Select projector",
           () => setPicker("projector")
         )
+      ),
+      h(
+        "section",
+        { className: "lfm-projector" },
+        h("strong", null, "DFlash 2 drafter (optional)"),
+        h(
+          "p",
+          { className: "lfm-file" },
+          draft.drafterPath || `Off \u2014 select a matching ${draft.model} DFlash 2 GGUF for faster speculative decoding.`
+        ),
+        h(
+          "div",
+          { className: "lfm-actions" },
+          button(
+            draft.drafterPath ? "Change drafter" : "Select drafter",
+            () => setPicker("drafter")
+          ),
+          draft.drafterPath && button("Remove drafter", () => update("drafterPath", ""))
+        ),
+        draft.drafterPath && numeric("Max draft tokens", "draftMax", 1, 64)
       ),
       h(
         "details",
@@ -784,7 +807,7 @@ function Card() {
             h(
               "small",
               null,
-              `${p.vision ? "Vision" : "Text"} \xB7 ${p.context.toLocaleString()} context \xB7 ${p.status}`
+              `${p.vision ? "Vision" : "Text"} \xB7 ${p.context.toLocaleString()} context${p.drafterPath ? " \xB7 DFlash 2" : ""} \xB7 ${p.status}`
             ),
             p.vision && !p.projectorPath && h(
               "small",
