@@ -1,0 +1,63 @@
+{
+  "format": "dsh-local-model",
+  "version": 1,
+  "engine": "lfm",
+  "name": "LFM3-1.7B-BF16 - p11062.1/d129.8 - p4922.8/d62.7",
+  "settings": {
+    "context": 262144,
+    "kvK": "f16",
+    "kvV": "f16",
+    "thinking": true,
+    "autoFit": true,
+    "gpuLayers": 999,
+    "threads": 8,
+    "batch": 512,
+    "ubatch": 128,
+    "maxTokens": 16384,
+    "enabled": true,
+    "sampling": {
+      "temperature": 0.1,
+      "top_p": 1,
+      "top_k": 50,
+      "min_p": 0,
+      "repeat_penalty": 1.1
+    },
+    "reasoningModes": [
+      {
+        "id": "mode-math",
+        "name": "Math/Sci - Creative",
+        "thinking": true,
+        "sampling": {
+          "temperature": 1,
+          "top_p": 0.95,
+          "top_k": 20,
+          "min_p": 0,
+          "repeat_penalty": 1
+        },
+        "maxTokens": 16384
+      },
+      {
+        "id": "mode-code",
+        "name": "Code/Tools - Rigid",
+        "thinking": true,
+        "sampling": {
+          "temperature": 0.1,
+          "top_p": 1,
+          "top_k": 50,
+          "min_p": 0,
+          "repeat_penalty": 1.1
+        },
+        "maxTokens": 16384
+      }
+    ]
+  },
+  "files": [
+    {
+      "id": "0",
+      "role": "model",
+      "name": "LFM3-1.7B-BF16.gguf",
+      "size": 3466626336,
+      "md5": "3255f7e0512633e91405f4630cee53cb"
+    }
+  ]
+}

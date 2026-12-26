@@ -20,7 +20,8 @@
     "README.md",
     "LICENSE",
     "docs",
-    "COMPATIBILITY.md"
+    "COMPATIBILITY.md",
+    "profiles"
   ],
   "scripts": {
     "test": "node --test test/*.test.js",
